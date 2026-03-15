@@ -1,0 +1,1041 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Workplace EQ Role-Play Coach</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://unpkg.com/alpinejs@3.13.3/dist/cdn.min.js" defer></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<script>
+tailwind.config = {
+  theme: {
+    extend: {
+      colors: {
+        brand: { 50:'#f0f7ff', 100:'#e0efff', 200:'#b9ddff', 300:'#7cc4ff', 400:'#36a6ff', 500:'#0d8bf0', 600:'#006dcd', 700:'#0057a6', 800:'#024a89', 900:'#073e71', 950:'#04274b' },
+        warm: { 50:'#fef7ee', 100:'#fdecd8', 200:'#fad5b0', 300:'#f6b97d', 400:'#f19448', 500:'#ee7824', 600:'#d55d1a', 700:'#b14517', 800:'#8d381a', 900:'#743018', 950:'#3e160a' },
+        sage: { 50:'#f4f7f4', 100:'#e3ebe3', 200:'#c8d7c8', 300:'#a1bba1', 400:'#749a74', 500:'#547d54', 600:'#426342', 700:'#365036', 800:'#2d402d', 900:'#273527', 950:'#121c12' }
+      },
+      fontFamily: { sans: ['Inter', 'sans-serif'] }
+    }
+  }
+}
+</script>
+<style>
+  [x-cloak] { display: none !important; }
+  * { -webkit-tap-highlight-color: transparent; }
+  .chat-bubble-enter { animation: bubbleIn 0.3s ease-out; }
+  @keyframes bubbleIn { from { opacity:0; transform:translateY(10px) scale(0.95); } to { opacity:1; transform:translateY(0) scale(1); } }
+  @keyframes pulse-dot { 0%,80%,100% { transform:scale(0); } 40% { transform:scale(1); } }
+  .typing-dot { animation: pulse-dot 1.4s infinite ease-in-out both; }
+  .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+  .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+  .scroll-smooth { scroll-behavior: smooth; }
+  input, textarea, select { font-size: 16px !important; }
+  .glass { backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+</style>
+</head>
+<body class="font-sans bg-brand-50 text-brand-950 min-h-screen" x-data="eqCoach()" x-init="init()">
+
+<!-- HEADER -->
+<header class="sticky top-0 z-50 bg-white/80 glass border-b border-brand-100 px-4 py-3">
+  <div class="max-w-lg mx-auto flex items-center justify-between">
+    <div class="flex items-center gap-2">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-brand-500 to-sage-500 flex items-center justify-center text-white text-lg">🎭</div>
+      <div>
+        <h1 class="text-base font-bold leading-tight text-brand-900">EQ Coach</h1>
+        <p class="text-[10px] text-brand-500 font-medium leading-tight">Workplace Role-Play</p>
+      </div>
+    </div>
+    <div class="flex items-center gap-2">
+      <button @click="showProgress = true" class="w-10 h-10 rounded-xl bg-brand-50 flex items-center justify-center text-lg hover:bg-brand-100 transition">📊</button>
+      <button @click="showSettings = true" class="w-10 h-10 rounded-xl bg-brand-50 flex items-center justify-center text-lg hover:bg-brand-100 transition">⚙️</button>
+    </div>
+  </div>
+</header>
+
+<!-- ONBOARDING -->
+<div x-show="!profile.onboarded" x-cloak class="fixed inset-0 z-50 bg-white flex flex-col" x-transition>
+  <div class="flex-1 overflow-y-auto px-6 py-8 max-w-lg mx-auto w-full">
+    
+    <!-- Step 1: Welcome -->
+    <div x-show="onboardStep === 0" x-transition>
+      <div class="text-center mb-8">
+        <div class="text-6xl mb-4">🎭</div>
+        <h2 class="text-2xl font-bold text-brand-900 mb-2">Welcome to EQ Coach</h2>
+        <p class="text-brand-600 text-sm leading-relaxed">Practice difficult workplace conversations in a safe space. Get personalized coaching that fits your busy schedule. 💪</p>
+      </div>
+      <div class="space-y-4 mb-8">
+        <div class="flex items-start gap-3 p-4 bg-brand-50 rounded-2xl">
+          <span class="text-2xl">🎯</span>
+          <div><p class="font-semibold text-sm text-brand-900">Role-Play Scenarios</p><p class="text-xs text-brand-600">Practice feedback, conflicts, and negotiations with AI partners</p></div>
+        </div>
+        <div class="flex items-start gap-3 p-4 bg-sage-50 rounded-2xl">
+          <span class="text-2xl">📚</span>
+          <div><p class="font-semibold text-sm text-brand-900">Micro-Lessons</p><p class="text-xs text-brand-600">Learn emotional regulation and reframing in 5-minute bites</p></div>
+        </div>
+        <div class="flex items-start gap-3 p-4 bg-warm-50 rounded-2xl">
+          <span class="text-2xl">🏠</span>
+          <div><p class="font-semibold text-sm text-brand-900">Family-Friendly</p><p class="text-xs text-brand-600">Exercises designed for busy parents with limited time</p></div>
+        </div>
+      </div>
+      <button @click="onboardStep = 1" class="w-full py-4 bg-brand-600 text-white rounded-2xl font-semibold text-base hover:bg-brand-700 transition active:scale-[0.98]">Get Started →</button>
+    </div>
+
+    <!-- Step 2: Profile -->
+    <div x-show="onboardStep === 1" x-transition>
+      <h2 class="text-xl font-bold text-brand-900 mb-1">Tell us about you 👋</h2>
+      <p class="text-sm text-brand-500 mb-6">This helps personalize your scenarios</p>
+      
+      <div class="space-y-5">
+        <div>
+          <label class="block text-sm font-medium text-brand-800 mb-1.5">Your first name</label>
+          <input x-model="profile.name" type="text" placeholder="e.g., Sarah" class="w-full px-4 py-3 rounded-xl border border-brand-200 focus:border-brand-500 focus:ring-2 focus:ring-brand-200 outline-none transition bg-white">
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-brand-800 mb-1.5">Your role</label>
+          <input x-model="profile.role" type="text" placeholder="e.g., Engineering Team Lead" class="w-full px-4 py-3 rounded-xl border border-brand-200 focus:border-brand-500 focus:ring-2 focus:ring-brand-200 outline-none transition bg-white">
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-brand-800 mb-1.5">Industry</label>
+          <select x-model="profile.industry" class="w-full px-4 py-3 rounded-xl border border-brand-200 focus:border-brand-500 focus:ring-2 focus:ring-brand-200 outline-none transition bg-white appearance-none">
+            <option value="">Select your industry</option>
+            <option>Technology</option><option>Healthcare</option><option>Finance</option><option>Education</option><option>Retail</option><option>Manufacturing</option><option>Consulting</option><option>Non-profit</option><option>Government</option><option>Other</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-brand-800 mb-1.5">Team size you manage</label>
+          <select x-model="profile.teamSize" class="w-full px-4 py-3 rounded-xl border border-brand-200 focus:border-brand-500 focus:ring-2 focus:ring-brand-200 outline-none transition bg-white appearance-none">
+            <option value="">Select team size</option>
+            <option>1-3 people</option><option>4-8 people</option><option>9-15 people</option><option>16+ people</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-brand-800 mb-1.5">Family situation (helps tailor time budgets)</label>
+          <select x-model="profile.familySituation" class="w-full px-4 py-3 rounded-xl border border-brand-200 focus:border-brand-500 focus:ring-2 focus:ring-brand-200 outline-none transition bg-white appearance-none">
+            <option value="">Select your situation</option>
+            <option>Young kids (0-5)</option><option>School-age kids (6-12)</option><option>Teenagers</option><option>Expecting</option><option>No kids yet but planning</option><option>Other family responsibilities</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-brand-800 mb-1.5">Daily practice time available</label>
+          <select x-model="profile.timeAvailable" class="w-full px-4 py-3 rounded-xl border border-brand-200 focus:border-brand-500 focus:ring-2 focus:ring-brand-200 outline-none transition bg-white appearance-none">
+            <option value="">How much time per day?</option>
+            <option>5 minutes</option><option>10 minutes</option><option>15 minutes</option><option>20+ minutes</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-brand-800 mb-1.5">Biggest EQ challenge right now</label>
+          <textarea x-model="profile.challenge" rows="2" placeholder="e.g., Giving critical feedback without being harsh, managing up, handling team conflicts..." class="w-full px-4 py-3 rounded-xl border border-brand-200 focus:border-brand-500 focus:ring-2 focus:ring-brand-200 outline-none transition bg-white resize-none"></textarea>
+        </div>
+      </div>
+      
+      <button @click="completeOnboarding()" :disabled="!profile.name || !profile.role" class="w-full py-4 bg-brand-600 text-white rounded-2xl font-semibold text-base hover:bg-brand-700 transition active:scale-[0.98] mt-6 disabled:opacity-40 disabled:cursor-not-allowed">Start My EQ Journey 🚀</button>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<main x-show="profile.onboarded" x-cloak class="max-w-lg mx-auto pb-24">
+  
+  <!-- HOME TAB -->
+  <div x-show="activeTab === 'home'" x-transition>
+    <div class="px-4 pt-5 pb-3">
+      <h2 class="text-lg font-bold text-brand-900">Hey <span x-text="profile.name"></span> 👋</h2>
+      <p class="text-sm text-brand-500 mt-0.5">Ready to level up your EQ today?</p>
+    </div>
+
+    <!-- Streak & Level -->
+    <div class="px-4 mb-4">
+      <div class="bg-gradient-to-r from-brand-600 to-sage-600 rounded-2xl p-4 text-white">
+        <div class="flex justify-between items-center">
+          <div>
+            <p class="text-xs opacity-80">Current Level</p>
+            <p class="text-lg font-bold" x-text="getLevelName()"></p>
+          </div>
+          <div class="text-right">
+            <p class="text-xs opacity-80">Practice Streak</p>
+            <p class="text-lg font-bold">🔥 <span x-text="profile.streak || 0"></span> days</p>
+          </div>
+        </div>
+        <div class="mt-3 bg-white/20 rounded-full h-2">
+          <div class="bg-white rounded-full h-2 transition-all duration-500" :style="`width: ${getProgressPercent()}%`"></div>
+        </div>
+        <p class="text-[10px] opacity-70 mt-1"><span x-text="profile.xp || 0"></span> / <span x-text="getNextLevelXP()"></span> XP to next level</p>
+      </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="px-4 mb-4">
+      <h3 class="text-sm font-semibold text-brand-800 mb-3">🎯 Quick Actions</h3>
+      <div class="grid grid-cols-2 gap-3">
+        <button @click="startQuickRolePlay()" class="p-4 bg-white rounded-2xl border border-brand-100 text-left hover:shadow-md transition active:scale-[0.98]">
+          <div class="text-2xl mb-2">🎭</div>
+          <p class="text-sm font-semibold text-brand-900">Role-Play</p>
+          <p class="text-[11px] text-brand-500">Practice a scenario</p>
+        </button>
+        <button @click="startMicroLesson()" class="p-4 bg-white rounded-2xl border border-brand-100 text-left hover:shadow-md transition active:scale-[0.98]">
+          <div class="text-2xl mb-2">📚</div>
+          <p class="text-sm font-semibold text-brand-900">Micro-Lesson</p>
+          <p class="text-[11px] text-brand-500">5-min EQ skill</p>
+        </button>
+        <button @click="getHomework()" class="p-4 bg-white rounded-2xl border border-brand-100 text-left hover:shadow-md transition active:scale-[0.98]">
+          <div class="text-2xl mb-2">🏠</div>
+          <p class="text-sm font-semibold text-brand-900">Home Practice</p>
+          <p class="text-[11px] text-brand-500">Family-friendly exercises</p>
+        </button>
+        <button @click="customScenario = true" class="p-4 bg-white rounded-2xl border border-brand-100 text-left hover:shadow-md transition active:scale-[0.98]">
+          <div class="text-2xl mb-2">✏️</div>
+          <p class="text-sm font-semibold text-brand-900">Custom</p>
+          <p class="text-[11px] text-brand-500">Your own scenario</p>
+        </button>
+      </div>
+    </div>
+
+    <!-- Today's Suggestion -->
+    <div class="px-4 mb-4" x-show="dailySuggestion">
+      <h3 class="text-sm font-semibold text-brand-800 mb-3">💡 Today's Suggestion</h3>
+      <div class="bg-warm-50 border border-warm-200 rounded-2xl p-4">
+        <p class="text-sm text-warm-800" x-text="dailySuggestion"></p>
+        <button @click="startSuggestedScenario()" class="mt-3 px-4 py-2 bg-warm-500 text-white rounded-xl text-sm font-medium hover:bg-warm-600 transition">Try it →</button>
+      </div>
+    </div>
+
+    <!-- Recent Sessions -->
+    <div class="px-4 mb-4" x-show="sessions.length > 0">
+      <h3 class="text-sm font-semibold text-brand-800 mb-3">📋 Recent Sessions</h3>
+      <div class="space-y-2">
+        <template x-for="(session, i) in sessions.slice(0, 3)" :key="i">
+          <div class="bg-white rounded-xl p-3 border border-brand-100 flex items-center justify-between">
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="text-xl" x-text="session.type === 'roleplay' ? '🎭' : session.type === 'lesson' ? '📚' : '🏠'"></span>
+              <div class="min-w-0">
+                <p class="text-sm font-medium text-brand-900 truncate" x-text="session.title"></p>
+                <p class="text-[11px] text-brand-400" x-text="formatDate(session.date)"></p>
+              </div>
+            </div>
+            <div class="flex items-center gap-1 text-xs font-medium text-sage-600" x-show="session.xp">
+              +<span x-text="session.xp"></span> XP
+            </div>
+          </div>
+        </template>
+      </div>
+    </div>
+  </div>
+
+  <!-- ROLEPLAY / LESSON / HOMEWORK VIEW -->
+  <div x-show="activeTab === 'session'" x-transition class="flex flex-col" style="height: calc(100vh - 60px - 72px);">
+    <!-- Session Header -->
+    <div class="px-4 py-3 bg-white border-b border-brand-100">
+      <div class="flex items-center justify-between">
+        <button @click="endSession()" class="flex items-center gap-1 text-sm text-brand-500 font-medium min-h-[44px]">
+          ← Back
+        </button>
+        <span class="text-xs font-medium px-3 py-1 rounded-full" 
+              :class="sessionType === 'roleplay' ? 'bg-brand-100 text-brand-700' : sessionType === 'lesson' ? 'bg-sage-100 text-sage-700' : 'bg-warm-100 text-warm-700'"
+              x-text="sessionType === 'roleplay' ? '🎭 Role-Play' : sessionType === 'lesson' ? '📚 Micro-Lesson' : '🏠 Home Practice'"></span>
+      </div>
+      <p class="text-sm font-semibold text-brand-900 mt-1" x-text="sessionTitle"></p>
+    </div>
+
+    <!-- Chat Messages -->
+    <div class="flex-1 overflow-y-auto px-4 py-4 space-y-3 scroll-smooth" id="chatContainer" x-ref="chatContainer">
+      <template x-for="(msg, i) in chatMessages" :key="i">
+        <div class="chat-bubble-enter" :class="msg.role === 'user' ? 'flex justify-end' : 'flex justify-start'">
+          <div class="max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-relaxed"
+               :class="msg.role === 'user' ? 'bg-brand-600 text-white rounded-br-md' : 'bg-white border border-brand-100 text-brand-900 rounded-bl-md'">
+            <div x-html="formatMessage(msg.content)"></div>
+          </div>
+        </div>
+      </template>
+      <!-- Typing Indicator -->
+      <div x-show="isTyping" class="flex justify-start chat-bubble-enter">
+        <div class="bg-white border border-brand-100 rounded-2xl rounded-bl-md px-4 py-3 flex gap-1.5">
+          <div class="w-2 h-2 bg-brand-300 rounded-full typing-dot"></div>
+          <div class="w-2 h-2 bg-brand-300 rounded-full typing-dot"></div>
+          <div class="w-2 h-2 bg-brand-300 rounded-full typing-dot"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Input Area -->
+    <div class="px-4 py-3 bg-white border-t border-brand-100">
+      <!-- Quick Responses -->
+      <div x-show="quickResponses.length > 0" class="flex gap-2 overflow-x-auto pb-2 mb-2 -mx-1 px-1">
+        <template x-for="(qr, i) in quickResponses" :key="i">
+          <button @click="sendQuickResponse(qr)" class="shrink-0 px-3 py-2 bg-brand-50 border border-brand-200 rounded-xl text-xs font-medium text-brand-700 hover:bg-brand-100 transition min-h-[44px]" x-text="qr"></button>
+        </template>
+      </div>
+      <div class="flex gap-2">
+        <input x-model="userInput" @keydown.enter="sendMessage()" type="text" placeholder="Type your response..." class="flex-1 px-4 py-3 rounded-xl border border-brand-200 focus:border-brand-500 focus:ring-2 focus:ring-brand-200 outline-none transition bg-brand-50" :disabled="isTyping">
+        <button @click="sendMessage()" :disabled="!userInput.trim() || isTyping" class="w-12 h-12 rounded-xl bg-brand-600 text-white flex items-center justify-center hover:bg-brand-700 transition active:scale-95 disabled:opacity-40">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CUSTOM SCENARIO MODAL -->
+  <div x-show="customScenario" x-cloak class="fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center" x-transition.opacity @click.self="customScenario = false">
+    <div class="bg-white rounded-t-3xl sm:rounded-3xl w-full max-w-lg p-6 max-h-[80vh] overflow-y-auto" x-transition.scale.95>
+      <h3 class="text-lg font-bold text-brand-900 mb-1">✏️ Custom Scenario</h3>
+      <p class="text-sm text-brand-500 mb-4">Describe a real situation you're dealing with</p>
+      <textarea x-model="customScenarioText" rows="4" placeholder="e.g., I need to give feedback to a senior team member who keeps missing deadlines. They're also a friend. I'm worried about damaging the relationship..." class="w-full px-4 py-3 rounded-xl border border-brand-200 focus:border-brand-500 focus:ring-2 focus:ring-brand-200 outline-none transition bg-brand-50 resize-none mb-4"></textarea>
+      <div class="mb-4">
+        <label class="block text-sm font-medium text-brand-800 mb-2">Scenario type</label>
+        <div class="flex gap-2 flex-wrap">
+          <button @click="customType='feedback'" :class="customType === 'feedback' ? 'bg-brand-600 text-white' : 'bg-brand-50 text-brand-700'" class="px-3 py-2 rounded-xl text-xs font-medium border border-brand-200 transition min-h-[44px]">💬 Feedback</button>
+          <button @click="customType='conflict'" :class="customType === 'conflict' ? 'bg-brand-600 text-white' : 'bg-brand-50 text-brand-700'" class="px-3 py-2 rounded-xl text-xs font-medium border border-brand-200 transition min-h-[44px]">⚡ Conflict</button>
+          <button @click="customType='negotiation'" :class="customType === 'negotiation' ? 'bg-brand-600 text-white' : 'bg-brand-50 text-brand-700'" class="px-3 py-2 rounded-xl text-xs font-medium border border-brand-200 transition min-h-[44px]">🤝 Negotiation</button>
+          <button @click="customType='difficult_news'" :class="customType === 'difficult_news' ? 'bg-brand-600 text-white' : 'bg-brand-50 text-brand-700'" class="px-3 py-2 rounded-xl text-xs font-medium border border-brand-200 transition min-h-[44px]">📢 Difficult News</button>
+        </div>
+      </div>
+      <button @click="startCustomRolePlay()" :disabled="!customScenarioText.trim()" class="w-full py-4 bg-brand-600 text-white rounded-2xl font-semibold text-base hover:bg-brand-700 transition active:scale-[0.98] disabled:opacity-40">Start Role-Play 🎭</button>
+    </div>
+  </div>
+
+  <!-- PROGRESS MODAL -->
+  <div x-show="showProgress" x-cloak class="fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center" x-transition.opacity @click.self="showProgress = false">
+    <div class="bg-white rounded-t-3xl sm:rounded-3xl w-full max-w-lg p-6 max-h-[80vh] overflow-y-auto" x-transition.scale.95>
+      <div class="flex justify-between items-center mb-4">
+        <h3 class="text-lg font-bold text-brand-900">📊 Your Progress</h3>
+        <button @click="showProgress = false" class="w-10 h-10 flex items-center justify-center rounded-xl hover:bg-brand-50">✕</button>
+      </div>
+      <div class="grid grid-cols-2 gap-3 mb-5">
+        <div class="bg-brand-50 rounded-2xl p-4 text-center">
+          <p class="text-2xl font-bold text-brand-700" x-text="profile.xp || 0"></p>
+          <p class="text-xs text-brand-500">Total XP</p>
+        </div>
+        <div class="bg-warm-50 rounded-2xl p-4 text-center">
+          <p class="text-2xl font-bold text-warm-700" x-text="profile.streak || 0"></p>
+          <p class="text-xs text-warm-500">Day Streak 🔥</p>
+        </div>
+        <div class="bg-sage-50 rounded-2xl p-4 text-center">
+          <p class="text-2xl font-bold text-sage-700" x-text="sessions.length"></p>
+          <p class="text-xs text-sage-500">Sessions</p>
+        </div>
+        <div class="bg-purple-50 rounded-2xl p-4 text-center">
+          <p class="text-2xl font-bold text-purple-700" x-text="getLevelName()"></p>
+          <p class="text-xs text-purple-500">Current Level</p>
+        </div>
+      </div>
+      <h4 class="text-sm font-semibold text-brand-800 mb-2">🏆 EQ Skills</h4>
+      <div class="space-y-3 mb-4">
+        <template x-for="skill in skills" :key="skill.name">
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="font-medium text-brand-800" x-text="skill.name"></span>
+              <span class="text-brand-500" x-text="skill.level + '/10'"></span>
+            </div>
+            <div class="bg-brand-100 rounded-full h-2">
+              <div class="bg-brand-500 rounded-full h-2 transition-all duration-500" :style="`width: ${skill.level * 10}%`"></div>
+            </div>
+          </div>
+        </template>
+      </div>
+    </div>
+  </div>
+
+  <!-- SETTINGS MODAL -->
+  <div x-show="showSettings" x-cloak class="fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center" x-transition.opacity @click.self="showSettings = false">
+    <div class="bg-white rounded-t-3xl sm:rounded-3xl w-full max-w-lg p-6 max-h-[80vh] overflow-y-auto" x-transition.scale.95>
+      <div class="flex justify-between items-center mb-4">
+        <h3 class="text-lg font-bold text-brand-900">⚙️ Settings</h3>
+        <button @click="showSettings = false" class="w-10 h-10 flex items-center justify-center rounded-xl hover:bg-brand-50">✕</button>
+      </div>
+      <div class="space-y-4">
+        <div>
+          <label class="block text-sm font-medium text-brand-800 mb-1.5">Name</label>
+          <input x-model="profile.name" type="text" class="w-full px-4 py-3 rounded-xl border border-brand-200 focus:border-brand-500 outline-none transition bg-white">
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-brand-800 mb-1.5">Role</label>
+          <input x-model="profile.role" type="text" class="w-full px-4 py-3 rounded-xl border border-brand-200 focus:border-brand-500 outline-none transition bg-white">
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-brand-800 mb-1.5">Current challenge</label>
+          <textarea x-model="profile.challenge" rows="2" class="w-full px-4 py-3 rounded-xl border border-brand-200 focus:border-brand-500 outline-none transition bg-white resize-none"></textarea>
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-brand-800 mb-1.5">Difficulty</label>
+          <select x-model="profile.difficulty" class="w-full px-4 py-3 rounded-xl border border-brand-200 focus:border-brand-500 outline-none transition bg-white appearance-none">
+            <option value="beginner">Beginner - Supportive interlocutor</option>
+            <option value="intermediate">Intermediate - Realistic responses</option>
+            <option value="advanced">Advanced - Challenging pushback</option>
+          </select>
+        </div>
+        <button @click="saveProfile(); showSettings = false" class="w-full py-4 bg-brand-600 text-white rounded-2xl font-semibold text-base hover:bg-brand-700 transition">Save Changes</button>
+        <button @click="if(confirm('Reset all data?')) resetAll()" class="w-full py-3 text-red-500 text-sm font-medium">Reset All Data</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SESSION FEEDBACK MODAL -->
+  <div x-show="showFeedback" x-cloak class="fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center" x-transition.opacity>
+    <div class="bg-white rounded-t-3xl sm:rounded-3xl w-full max-w-lg p-6 max-h-[80vh] overflow-y-auto" x-transition.scale.95>
+      <div class="text-center mb-4">
+        <div class="text-4xl mb-2">🎉</div>
+        <h3 class="text-lg font-bold text-brand-900">Session Complete!</h3>
+        <p class="text-sm text-brand-500">+<span x-text="sessionXP"></span> XP earned</p>
+      </div>
+      <div class="bg-brand-50 rounded-2xl p-4 mb-4" x-show="sessionFeedbackText">
+        <h4 class="text-sm font-semibold text-brand-800 mb-2">📝 Coach Feedback</h4>
+        <div class="text-sm text-brand-700 leading-relaxed" x-html="formatMessage(sessionFeedbackText)"></div>
+      </div>
+      <button @click="closeFeedback()" class="w-full py-4 bg-brand-600 text-white rounded-2xl font-semibold text-base hover:bg-brand-700 transition active:scale-[0.98]">Continue 💪</button>
+    </div>
+  </div>
+
+  <!-- LOADING OVERLAY -->
+  <div x-show="globalLoading" x-cloak class="fixed inset-0 z-[60] bg-white/90 glass flex flex-col items-center justify-center" x-transition.opacity>
+    <div class="w-12 h-12 border-4 border-brand-200 border-t-brand-600 rounded-full animate-spin mb-4"></div>
+    <p class="text-sm font-medium text-brand-700" x-text="loadingMessage"></p>
+  </div>
+
+</main>
+
+<!-- BOTTOM NAV -->
+<nav x-show="profile.onboarded && activeTab !== 'session'" x-cloak class="fixed bottom-0 left-0 right-0 bg-white/90 glass border-t border-brand-100 z-40">
+  <div class="max-w-lg mx-auto flex">
+    <button @click="activeTab = 'home'" class="flex-1 flex flex-col items-center py-3 min-h-[56px]" :class="activeTab === 'home' ? 'text-brand-600' : 'text-brand-400'">
+      <span class="text-xl">🏠</span>
+      <span class="text-[10px] font-medium mt-0.5">Home</span>
+    </button>
+    <button @click="startQuickRolePlay()" class="flex-1 flex flex-col items-center py-3 min-h-[56px] text-brand-400">
+      <div class="w-12 h-12 -mt-5 rounded-full bg-brand-600 text-white flex items-center justify-center text-xl shadow-lg shadow-brand-300">🎭</div>
+      <span class="text-[10px] font-medium mt-0.5 text-brand-600">Practice</span>
+    </button>
+    <button @click="showProgress = true" class="flex-1 flex flex-col items-center py-3 min-h-[56px]" :class="'text-brand-400'">
+      <span class="text-xl">📊</span>
+      <span class="text-[10px] font-medium mt-0.5">Progress</span>
+    </button>
+  </div>
+</nav>
+
+<script>
+// Global AI tracking variables
+window.aiTotalInputTokens = 0;
+window.aiTotalOutputTokens = 0;
+window.aiTotalTime = 0;
+window.aiTimeByAlias = {};
+
+async function callAI(alias, params, retries = 3) {
+  const start = Date.now();
+  for (let attempt = 0; attempt < retries; attempt++) {
+    try {
+      const res = await fetch('https://16504442930.work/run_prompt', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ alias, params })
+      });
+      if (!res.ok) {
+        const errText = await res.text();
+        if (attempt < retries - 1) continue;
+        // Format error via AI
+        try {
+          const errRes = await fetch('https://16504442930.work/run_prompt', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              alias: 'genericAI',
+              params: {
+                prompt: `Reformat this API error into a user-friendly message. Include the original error for debugging. Error: ${errText}. Return JSON with key "message" as a string.`
+              }
+            })
+          });
+          const errData = await errRes.json();
+          throw new Error(errData.message || errText);
+        } catch(e) {
+          throw new Error(`Something went wrong. Please try again. Details: ${errText}`);
+        }
+      }
+      const data = await res.json();
+      const elapsed = Date.now() - start;
+      window.aiTotalTime += elapsed;
+      window.aiTimeByAlias[alias] = (window.aiTimeByAlias[alias] || 0) + elapsed;
+      if (data.input_tokens) window.aiTotalInputTokens += data.input_tokens;
+      if (data.output_tokens) window.aiTotalOutputTokens += data.output_tokens;
+      return data;
+    } catch(e) {
+      if (attempt === retries - 1) throw e;
+    }
+  }
+}
+
+function eqCoach() {
+  return {
+    // State
+    profile: {
+      name: '', role: '', industry: '', teamSize: '', familySituation: '', timeAvailable: '',
+      challenge: '', onboarded: false, xp: 0, streak: 0, lastPractice: null, difficulty: 'beginner', level: 1
+    },
+    sessions: [],
+    skills: [
+      { name: '🎯 Active Listening', level: 1 },
+      { name: '💬 Giving Feedback', level: 1 },
+      { name: '⚡ Conflict Resolution', level: 1 },
+      { name: '🧘 Emotional Regulation', level: 1 },
+      { name: '🤝 Negotiation', level: 1 },
+      { name: '💡 Empathic Communication', level: 1 }
+    ],
+    activeTab: 'home',
+    onboardStep: 0,
+    customScenario: false,
+    customScenarioText: '',
+    customType: 'feedback',
+    showProgress: false,
+    showSettings: false,
+    showFeedback: false,
+    globalLoading: false,
+    loadingMessage: 'Loading...',
+    dailySuggestion: '',
+    chatMessages: [],
+    userInput: '',
+    isTyping: false,
+    quickResponses: [],
+    sessionType: '',
+    sessionTitle: '',
+    sessionXP: 0,
+    sessionFeedbackText: '',
+    sessionContext: '',
+    messageCount: 0,
+
+    init() {
+      // Load from localStorage
+      const saved = localStorage.getItem('eqCoach_profile');
+      if (saved) this.profile = { ...this.profile, ...JSON.parse(saved) };
+      const savedSessions = localStorage.getItem('eqCoach_sessions');
+      if (savedSessions) this.sessions = JSON.parse(savedSessions);
+      const savedSkills = localStorage.getItem('eqCoach_skills');
+      if (savedSkills) this.skills = JSON.parse(savedSkills);
+      
+      // Check streak
+      if (this.profile.onboarded) {
+        this.checkStreak();
+        this.generateDailySuggestion();
+      }
+    },
+
+    saveProfile() {
+      localStorage.setItem('eqCoach_profile', JSON.stringify(this.profile));
+    },
+
+    saveSessions() {
+      localStorage.setItem('eqCoach_sessions', JSON.stringify(this.sessions));
+    },
+
+    saveSkills() {
+      localStorage.setItem('eqCoach_skills', JSON.stringify(this.skills));
+    },
+
+    completeOnboarding() {
+      this.profile.onboarded = true;
+      this.profile.difficulty = 'beginner';
+      this.profile.xp = 0;
+      this.profile.streak = 0;
+      this.profile.level = 1;
+      this.saveProfile();
+      this.generateDailySuggestion();
+    },
+
+    checkStreak() {
+      const today = new Date().toDateString();
+      const yesterday = new Date(Date.now() - 86400000).toDateString();
+      if (this.profile.lastPractice === today) return;
+      if (this.profile.lastPractice !== yesterday && this.profile.lastPractice !== today) {
+        this.profile.streak = 0;
+        this.saveProfile();
+      }
+    },
+
+    recordPractice() {
+      const today = new Date().toDateString();
+      if (this.profile.lastPractice !== today) {
+        this.profile.streak = (this.profile.streak || 0) + 1;
+      }
+      this.profile.lastPractice = today;
+      this.saveProfile();
+    },
+
+    addXP(amount) {
+      this.profile.xp = (this.profile.xp || 0) + amount;
+      // Level up check
+      const levels = [0, 50, 150, 300, 500, 800, 1200, 1800, 2500, 3500];
+      for (let i = levels.length - 1; i >= 0; i--) {
+        if (this.profile.xp >= levels[i]) {
+          this.profile.level = i + 1;
+          // Auto-adjust difficulty
+          if (this.profile.level >= 7 && this.profile.difficulty === 'intermediate') {
+            this.profile.difficulty = 'advanced';
+          } else if (this.profile.level >= 3 && this.profile.difficulty === 'beginner') {
+            this.profile.difficulty = 'intermediate';
+          }
+          break;
+        }
+      }
+      this.saveProfile();
+    },
+
+    getLevelName() {
+      const names = ['', 'Novice', 'Learner', 'Practitioner', 'Emerging', 'Competent', 'Proficient', 'Skilled', 'Advanced', 'Expert', 'Master'];
+      return names[this.profile.level] || 'Novice';
+    },
+
+    getNextLevelXP() {
+      const levels = [0, 50, 150, 300, 500, 800, 1200, 1800, 2500, 3500];
+      return levels[this.profile.level] || levels[levels.length - 1];
+    },
+
+    getProgressPercent() {
+      const levels = [0, 50, 150, 300, 500, 800, 1200, 1800, 2500, 3500];
+      const current = levels[this.profile.level - 1] || 0;
+      const next = levels[this.profile.level] || levels[levels.length - 1];
+      return Math.min(100, ((this.profile.xp - current) / (next - current)) * 100);
+    },
+
+    formatDate(date) {
+      if (!date) return '';
+      const d = new Date(date);
+      const now = new Date();
+      const diff = now - d;
+      if (diff < 60000) return 'Just now';
+      if (diff < 3600000) return Math.floor(diff / 60000) + 'm ago';
+      if (diff < 86400000) return Math.floor(diff / 3600000) + 'h ago';
+      return d.toLocaleDateString();
+    },
+
+    formatMessage(text) {
+      if (!text) return '';
+      return text
+        .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+        .replace(/\*(.*?)\*/g, '<em>$1</em>')
+        .replace(/\n/g, '<br>')
+        .replace(/• /g, '&bull; ');
+    },
+
+    async generateDailySuggestion() {
+      try {
+        const data = await callAI('genericAI', {
+          prompt: `You are an EQ coaching assistant. Generate a brief, specific daily coaching suggestion for this person:
+          Name: ${this.profile.name}
+          Role: ${this.profile.role}
+          Industry: ${this.profile.industry || 'not specified'}
+          Team size: ${this.profile.teamSize || 'not specified'}
+          Family: ${this.profile.familySituation || 'not specified'}
+          Current challenge: ${this.profile.challenge || 'general management'}
+          Level: ${this.getLevelName()} (${this.profile.difficulty} difficulty)
+          Sessions completed: ${this.sessions.length}
+          
+          Make it specific, actionable, and relevant. Max 2 sentences.
+          Return JSON with key "suggestion" as a string type.`
+        });
+        this.dailySuggestion = data.suggestion;
+      } catch(e) {
+        this.dailySuggestion = `Try practicing a ${this.profile.challenge ? 'scenario related to: ' + this.profile.challenge : 'feedback conversation'} today! 💪`;
+      }
+    },
+
+    async startQuickRolePlay() {
+      this.globalLoading = true;
+      this.loadingMessage = 'Creating your scenario... 🎭';
+      try {
+        const data = await callAI('genericAI', {
+          prompt: `You are an expert EQ workplace coach. Generate a role-play scenario for this person:
+          Name: ${this.profile.name}
+          Role: ${this.profile.role}
+          Industry: ${this.profile.industry || 'Technology'}
+          Team size: ${this.profile.teamSize || '4-8 people'}
+          Family: ${this.profile.familySituation || 'busy parent'}
+          Challenge: ${this.profile.challenge || 'giving feedback and conflict resolution'}
+          Difficulty: ${this.profile.difficulty}
+          Level: ${this.getLevelName()}
+          Previous sessions: ${this.sessions.length}
+          
+          Create a realistic workplace scenario. Pick from: giving tough feedback, resolving team conflict, managing up, handling underperformance, salary negotiation, delivering bad news, dealing with a difficult colleague.
+          
+          If family situation is relevant, optionally weave in a stressor like being tired from sleepless nights or needing to leave on time for childcare.
+          
+          Return JSON with these keys:
+          - "title": string, short scenario title (max 6 words)
+          - "scenarioType": string, one of "feedback", "conflict", "negotiation", "difficult_news"  
+          - "context": string, 2-3 sentence context setting the scene
+          - "characterName": string, name of the person the user will be talking to
+          - "characterRole": string, their role/title
+          - "characterPersonality": string, brief personality description
+          - "openingLine": string, what the character says first to start the conversation
+          - "quickResponses": array of 3 strings, suggested opening responses for the user`
+        });
+        
+        this.sessionType = 'roleplay';
+        this.sessionTitle = data.title;
+        this.sessionContext = JSON.stringify(data);
+        this.chatMessages = [
+          { role: 'system', content: `**Scenario:** ${data.context}\n\nYou're speaking with **${data.characterName}** (${data.characterRole}). ${data.characterPersonality}` },
+          { role: 'assistant', content: `*${data.characterName}:*\n\n${data.openingLine}` }
+        ];
+        this.quickResponses = data.quickResponses || [];
+        this.messageCount = 0;
+        this.activeTab = 'session';
+      } catch(e) {
+        alert('Could not generate scenario. Please try again.');
+      }
+      this.globalLoading = false;
+    },
+
+    async startSuggestedScenario() {
+      this.profile.challenge = this.dailySuggestion;
+      await this.startQuickRolePlay();
+    },
+
+    async startCustomRolePlay() {
+      this.customScenario = false;
+      this.globalLoading = true;
+      this.loadingMessage = 'Preparing your custom scenario... ✏️';
+      try {
+        const data = await callAI('genericAI', {
+          prompt: `You are an expert EQ workplace coach. The user described this situation they need to practice:
+          
+          "${this.customScenarioText}"
+          
+          Scenario type hint: ${this.customType}
+          
+          User context:
+          Name: ${this.profile.name}
+          Role: ${this.profile.role}
+          Industry: ${this.profile.industry || 'not specified'}
+          Difficulty: ${this.profile.difficulty}
+          
+          Create a role-play scenario based on their description. Make it realistic and specific to their situation.
+          
+          Return JSON with these keys:
+          - "title": string, short scenario title (max 6 words)
+          - "context": string, 2-3 sentence context
+          - "characterName": string, name of the other person
+          - "characterRole": string, their role
+          - "characterPersonality": string, personality and how they'll behave
+          - "openingLine": string, what the character says first
+          - "quickResponses": array of 3 strings, suggested user responses`
+        });
+        
+        this.sessionType = 'roleplay';
+        this.sessionTitle = data.title;
+        this.sessionContext = JSON.stringify(data);
+        this.chatMessages = [
+          { role: 'system', content: `**Scenario:** ${data.context}\n\nYou're speaking with **${data.characterName}** (${data.characterRole}). ${data.characterPersonality}` },
+          { role: 'assistant', content: `*${data.characterName}:*\n\n${data.openingLine}` }
+        ];
+        this.quickResponses = data.quickResponses || [];
+        this.messageCount = 0;
+        this.activeTab = 'session';
+        this.customScenarioText = '';
+      } catch(e) {
+        alert('Could not create custom scenario. Please try again.');
+      }
+      this.globalLoading = false;
+    },
+
+    async startMicroLesson() {
+      this.globalLoading = true;
+      this.loadingMessage = 'Preparing your micro-lesson... 📚';
+      try {
+        const completedTopics = this.sessions.filter(s => s.type === 'lesson').map(s => s.title).join(', ');
+        const data = await callAI('genericAI', {
+          prompt: `You are an expert emotional intelligence coach. Create a 5-minute micro-lesson for:
+          
+          Name: ${this.profile.name}
+          Role: ${this.profile.role}
+          Challenge: ${this.profile.challenge || 'people management'}
+          Level: ${this.getLevelName()} (${this.profile.difficulty})
+          Previously covered topics: ${completedTopics || 'none'}
+          Family situation: ${this.profile.familySituation || 'busy'}
+          
+          Pick a specific EQ micro-skill topic. Make it practical and immediately applicable.
+          Topics can include: emotional labeling, the SBIBI feedback model, cognitive reappraisal, empathic listening, managing triggers, non-violent communication, setting boundaries, reading body language, de-escalation techniques, assertiveness without aggression, managing your inner critic, stress inoculation for hard conversations.
+          
+          Do NOT repeat previously covered topics if possible.
+          
+          Return JSON with:
+          - "title": string, lesson title (max 6 words)
+          - "skill": string, which EQ skill this maps to (one of: "Active Listening", "Giving Feedback", "Conflict Resolution", "Emotional Regulation", "Negotiation", "Empathic Communication")
+          - "intro": string, engaging 2-sentence intro
+          - "concept": string, the core concept explained simply in 3-4 sentences
+          - "technique": string, step-by-step technique (use bullet points with •)
+          - "example": string, a concrete workplace example 
+          - "practicePrompt": string, a question or mini-exercise for the user to try right now
+          - "quickResponses": array of 3 strings, possible practice responses`
+        });
+        
+        this.sessionType = 'lesson';
+        this.sessionTitle = data.title;
+        this.sessionContext = JSON.stringify(data);
+        this.chatMessages = [
+          { role: 'assistant', content: `📚 **${data.title}**\n\n${data.intro}\n\n**The Concept:**\n${data.concept}\n\n**Technique:**\n${data.technique}\n\n**Example:**\n${data.example}` },
+          { role: 'assistant', content: `**Now let's practice! 🎯**\n\n${data.practicePrompt}` }
+        ];
+        this.quickResponses = data.quickResponses || [];
+        this.messageCount = 0;
+        this.activeTab = 'session';
+      } catch(e) {
+        alert('Could not generate lesson. Please try again.');
+      }
+      this.globalLoading = false;
+    },
+
+    async getHomework() {
+      this.globalLoading = true;
+      this.loadingMessage = 'Creating your home practice... 🏠';
+      try {
+        const data = await callAI('genericAI', {
+          prompt: `You are an EQ coach specializing in exercises for busy parents who are also new managers. Create a home practice exercise for:
+          
+          Name: ${this.profile.name}
+          Role: ${this.profile.role}
+          Family: ${this.profile.familySituation || 'busy parent'}
+          Time available: ${this.profile.timeAvailable || '10 minutes'}
+          Challenge: ${this.profile.challenge || 'people management'}
+          Level: ${this.getLevelName()}
+          
+          Create an exercise they can do at home, possibly even while caring for kids. It should directly build an EQ skill relevant to work. Examples: practice active listening during dinner, do a 2-minute emotional check-in, practice the "pause and label" technique with family interactions, rehearse a difficult phrase while doing chores, etc.
+          
+          Return JSON with:
+          - "title": string, exercise title (max 6 words)
+          - "skill": string, one of: "Active Listening", "Giving Feedback", "Conflict Resolution", "Emotional Regulation", "Negotiation", "Empathic Communication"
+          - "timeNeeded": string, realistic time estimate
+          - "instructions": string, clear step-by-step instructions with • bullets
+          - "whyItWorks": string, 1-2 sentences on the EQ science
+          - "reflectionPrompt": string, a question for after they try it
+          - "quickResponses": array of 3 strings, possible reflections`
+        });
+        
+        this.sessionType = 'homework';
+        this.sessionTitle = data.title;
+        this.sessionContext = JSON.stringify(data);
+        this.chatMessages = [
+          { role: 'assistant', content: `🏠 **Home Practice: ${data.title}**\n⏱️ Time needed: ${data.timeNeeded}\n\n**Instructions:**\n${data.instructions}\n\n**Why it works:**\n${data.whyItWorks}` },
+          { role: 'assistant', content: `**When you've tried it, let me know how it went! 🌟**\n\n${data.reflectionPrompt}` }
+        ];
+        this.quickResponses = data.quickResponses || [];
+        this.messageCount = 0;
+        this.activeTab = 'session';
+      } catch(e) {
+        alert('Could not generate exercise. Please try again.');
+      }
+      this.globalLoading = false;
+    },
+
+    sendQuickResponse(text) {
+      this.userInput = text;
+      this.sendMessage();
+    },
+
+    async sendMessage() {
+      const msg = this.userInput.trim();
+      if (!msg || this.isTyping) return;
+      
+      this.userInput = '';
+      this.chatMessages.push({ role: 'user', content: msg });
+      this.messageCount++;
+      this.quickResponses = [];
+      this.isTyping = true;
+      
+      this.$nextTick(() => {
+        const container = document.getElementById('chatContainer');
+        if (container) container.scrollTop = container.scrollHeight;
+      });
+
+      // Check if we should end the session
+      const shouldEnd = this.messageCount >= 6;
+      
+      try {
+        const context = JSON.parse(this.sessionContext);
+        let prompt;
+        
+        if (this.sessionType === 'roleplay') {
+          const history = this.chatMessages.filter(m => m.role !== 'system').map(m => `${m.role === 'user' ? this.profile.name : context.characterName}: ${m.content}`).join('\n');
+          
+          prompt = `You are playing the role of ${context.characterName} (${context.characterRole}) in a workplace role-play scenario.
+
+Character personality: ${context.characterPersonality}
+Scenario context: ${context.context}
+Difficulty level: ${this.profile.difficulty}
+User's role: ${this.profile.role}
+
+Conversation so far:
+${history}
+
+${shouldEnd ? 'This is the final exchange. Wrap up the conversation naturally.' : ''}
+
+IMPORTANT INSTRUCTIONS:
+- Stay in character as ${context.characterName}
+- React realistically based on personality and difficulty level
+- If difficulty is "beginner", be somewhat receptive. If "intermediate", be more realistic. If "advanced", push back harder.
+- Keep response to 2-4 sentences max
+- If the user demonstrates good EQ skills (empathy, active listening, assertiveness), respond positively
+- If the user is aggressive or dismissive, react accordingly
+
+${shouldEnd ? `After your in-character response, add a line break and then provide coaching feedback starting with "**🎯 Coach Feedback:**" covering: what went well, what could improve, and a specific technique tip. Also rate the user's performance.
+
+Return JSON with:
+- "response": string, your in-character response
+- "feedback": string, the coaching feedback
+- "xp": number between 10-30 based on performance
+- "skillImproved": string, one of "Active Listening", "Giving Feedback", "Conflict Resolution", "Emotional Regulation", "Negotiation", "Empathic Communication"
+- "skillPoints": number, 0 or 1 (1 if they showed good skill usage)
+- "quickResponses": array of 0 strings (empty array)` : `Return JSON with:
+- "response": string, your in-character response (2-4 sentences)
+- "quickResponses": array of 3 strings, suggested responses the user could say next
+- "feedback": string, empty string
+- "xp": number, 0
+- "skillImproved": string, empty string
+- "skillPoints": number, 0`}`;
+        } else if (this.sessionType === 'lesson') {
+          const history = this.chatMessages.map(m => `${m.role === 'user' ? 'User' : 'Coach'}: ${m.content}`).join('\n');
+          
+          prompt = `You are an EQ coach giving a micro-lesson. The user is practicing what they learned.
+
+Lesson context: ${context.title} - ${context.concept || ''}
+User's level: ${this.getLevelName()} (${this.profile.difficulty})
+User's role: ${this.profile.role}
+
+Conversation:
+${history}
+
+User's latest response: ${msg}
+
+${shouldEnd ? 'This is the final exchange. Provide encouraging wrap-up and key takeaway.' : 'Give brief, encouraging coaching on their response. Ask a follow-up question to deepen the practice.'}
+
+${shouldEnd ? `Return JSON with:
+- "response": string, your coaching response with wrap-up
+- "feedback": string, summary of what they learned and next steps
+- "xp": number between 15-25
+- "skillImproved": string, "${context.skill || 'Emotional Regulation'}"
+- "skillPoints": number, 1
+- "quickResponses": array of 0 strings` : `Return JSON with:
+- "response": string, coaching response (2-3 sentences)  
+- "quickResponses": array of 3 strings, possible user responses
+- "feedback": string, empty string
+- "xp": number, 0
+- "skillImproved": string, empty string
+- "skillPoints": number, 0`}`;
+        } else {
+          // homework
+          const history = this.chatMessages.map(m => `${m.role === 'user' ? 'User' : 'Coach'}: ${m.content}`).join('\n');
+          
+          prompt = `You are an EQ coach. The user tried a home practice exercise and is reflecting on it.
+
+Exercise: ${context.title}
+Skill: ${context.skill || 'Emotional Regulation'}
+User's level: ${this.getLevelName()}
+User's family: ${this.profile.familySituation || 'busy'}
+
+Conversation:
+${history}
+
+User said: ${msg}
+
+${shouldEnd ? 'Final exchange. Celebrate their effort, give a key insight, and suggest how to build on this.' : 'Respond with empathy and coaching. Ask a reflective follow-up.'}
+
+${shouldEnd ? `Return JSON with:
+- "response": string, your encouraging wrap-up
+- "feedback": string, summary and how to keep building this skill
+- "xp": number between 10-20
+- "skillImproved": string, "${context.skill || 'Emotional Regulation'}"
+- "skillPoints": number, 1
+- "quickResponses": array of 0 strings` : `Return JSON with:
+- "response": string, coaching response (2-3 sentences)
+- "quickResponses": array of 3 strings
+- "feedback": string, empty string
+- "xp": number, 0
+- "skillImproved": string, empty string
+- "skillPoints": number, 0`}`;
+        }
+
+        const data = await callAI('genericAI', { prompt });
+        
+        this.chatMessages.push({ role: 'assistant', content: data.response });
+        this.quickResponses = data.quickResponses || [];
+        
+        if (shouldEnd && data.feedback) {
+          this.sessionXP = data.xp || 15;
+          this.sessionFeedbackText = data.feedback;
+          this.addXP(this.sessionXP);
+          this.recordPractice();
+          
+          // Update skill
+          if (data.skillImproved && data.skillPoints > 0) {
+            const skill = this.skills.find(s => s.name.includes(data.skillImproved));
+            if (skill && skill.level < 10) {
+              skill.level = Math.min(10, skill.level + data.skillPoints);
+              this.saveSkills();
+            }
+          }
+          
+          // Save session
+          this.sessions.unshift({
+            type: this.sessionType,
+            title: this.sessionTitle,
+            date: new Date().toISOString(),
+            xp: this.sessionXP,
+            messageCount: this.messageCount
+          });
+          this.saveSessions();
+          
+          // Show feedback after a short delay
+          setTimeout(() => {
+            this.showFeedback = true;
+          }, 1000);
+        }
+      } catch(e) {
+        this.chatMessages.push({ role: 'assistant', content: `Sorry, I had trouble responding. Let's try that again! 😊\n\n*Error: ${e.message}*` });
+        this.quickResponses = ['Let me rephrase that', 'Can we continue?', 'Start over'];
+      }
+      
+      this.isTyping = false;
+      this.$nextTick(() => {
+        const container = document.getElementById('chatContainer');
+        if (container) container.scrollTop = container.scrollHeight;
+      });
+    },
+
+    endSession() {
+      if (this.messageCount > 0 && !this.showFeedback) {
+        if (confirm('End this session? You\'ll still get partial XP.')) {
+          const partialXP = Math.max(5, this.messageCount * 3);
+          this.addXP(partialXP);
+          this.recordPractice();
+          this.sessions.unshift({
+            type: this.sessionType,
+            title: this.sessionTitle,
+            date: new Date().toISOString(),
+            xp: partialXP,
+            messageCount: this.messageCount
+          });
+          this.saveSessions();
+        } else {
+          return;
+        }
+      }
+      this.activeTab = 'home';
+      this.chatMessages = [];
+      this.messageCount = 0;
+      this.quickResponses = [];
+    },
+
+    closeFeedback() {
+      this.showFeedback = false;
+      this.activeTab = 'home';
+      this.chatMessages = [];
+      this.messageCount = 0;
+      this.quickResponses = [];
+      this.generateDailySuggestion();
+    },
+
+    resetAll() {
+      localStorage.clear();
+      location.reload();
+    }
+  };
+}
+</script>
+</body>
+</html>
